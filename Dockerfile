@@ -28,7 +28,7 @@ ENV ASPNETCORE_ENVIRONMENT=Production PORT=10000 \
 	XDG_DATA_HOME=/home/app/.local/share
 RUN mkdir -p /var/data /home/app/.local/share && chown app:app /var/data /home/app/.local/share
 RUN install -d -m 0755 -o app -g app /var/data/images
-COPY --chown=app:app --chmod=0644 DeploymentImages/*.webp /var/data/images/
+COPY --chown=app:app DeploymentImages/ /var/data/images/
 COPY --from=publish /out/ ./
 COPY --from=client /client/dist/SweetCreamAndGrill.Client/browser/ ./wwwroot/
 COPY --from=client /client/dist/SweetCreamAndGrill.Client/3rdpartylicenses.txt ./angular-3rdpartylicenses.txt
@@ -36,7 +36,11 @@ COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /usr/lo
 COPY --from=publish /forwarder/ /opt/sql-forwarder/
 COPY --chmod=0555 scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER $APP_UID
-RUN test -w /var/data/images && test -s "$(find /var/data/images -maxdepth 1 -name '*.webp' -print -quit)"
+RUN set -eu; test -w /var/data/images; test -x /var/data/images; \
+	for image in /var/data/images/*.webp; do \
+		test -f "$image" && test ! -L "$image" && test -s "$image" || { echo 'Missing or invalid staged demo WebP.' >&2; exit 1; }; \
+		chmod 0644 "$image"; test -r "$image"; \
+	done
 RUN tailscale version && tailscaled --version && bash -n /usr/local/bin/docker-entrypoint.sh && dotnet /opt/sql-forwarder/SqlForwarder.dll --check
 # Offline startup contract checks, without a key, certificate, SQL login or tailnet access.
 RUN set -eu; \
