@@ -37,10 +37,14 @@ COPY --from=publish /forwarder/ /opt/sql-forwarder/
 COPY --chmod=0555 scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER $APP_UID
 RUN set -eu; test -w /var/data/images; test -x /var/data/images; \
-	for image in /var/data/images/*.webp; do \
-		test -f "$image" && test ! -L "$image" && test -s "$image" || { echo 'Missing or invalid staged demo WebP.' >&2; exit 1; }; \
-		chmod 0644 "$image"; test -r "$image"; \
-	done
+	cd /var/data/images; \
+	checked=$(find . -name '*.webp' -exec sh -ec 'for image do \
+		test ! -L "$image" && test -f "$image" && test -s "$image" && test -r "$image" || \
+			{ printf "Invalid staged demo WebP (expected readable, nonempty regular file): %s\n" "$image" >&2; exit 1; }; \
+		printf "%s (%s bytes)\n" "$image" "$(stat -c %s -- "$image")" >&2; printf x; \
+	done' sh {} +); \
+	printf 'Staged demo WebPs: %s\n' "${#checked}"; \
+	test -n "$checked" || { echo 'No .webp files copied; check the deployed commit and Docker context.' >&2; exit 1; }
 RUN tailscale version && tailscaled --version && bash -n /usr/local/bin/docker-entrypoint.sh && dotnet /opt/sql-forwarder/SqlForwarder.dll --check
 # Offline startup contract checks, without a key, certificate, SQL login or tailnet access.
 RUN set -eu; \

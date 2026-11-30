@@ -55,9 +55,10 @@ secrets.json
 *.key
 
 # Temporary public demo assets only
-/DeploymentImages/*
+/DeploymentImages/**
+!/DeploymentImages/**/
 !/DeploymentImages/README.md
-!/DeploymentImages/*.webp
+!/DeploymentImages/**/*.webp
 
 # OS metadata
 .DS_Store

@@ -151,6 +151,8 @@ Angular production compilation succeeded in 8.345 seconds (369.92 kB initial, 97
 
 ### Step 25D — temporary demo image packaging (awaiting approved files)
 
+Docker now checks WebPs recursively as the runtime user, prints relative paths, byte sizes and the validated count, and rejects an empty input. This checks packaging, not SQL reference coverage: the existing managed endpoint still expects flat filenames. Image inventory, Git tracking and image build have not been independently verified.
+
 Added [approved WebP staging and verification instructions](../DeploymentImages/README.md). The root Docker build requires staged images and places them in the existing writable `/var/data/images` root. No approved binary assets were available through the workspace tools. Current DB comparison, file staging, Docker build, upload and post-deploy browser verification are pending; production roadmap status unchanged. New demo uploads on ephemeral storage may be lost on restart or redeploy.
 
 ### Step 25D — required Render SQL tunnel (runtime verification pending)

@@ -2,7 +2,7 @@
 **
 !DeploymentImages/
 DeploymentImages/**
-!DeploymentImages/*.webp
+!DeploymentImages/**/*.webp
 !scripts/
 !scripts/docker-entrypoint.sh
 !scripts/SqlForwarder/
