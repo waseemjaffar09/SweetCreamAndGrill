@@ -2,6 +2,8 @@
 
 ## Roadmap
 
+- [ ] **25A — Render Docker preparation (container rehearsal pending).** Added a single-origin browser SPA/API image definition and [operator runbook](RENDER-DEPLOYMENT.md). Angular production build and Linux x64 Release publish succeeded. Local Release HTTP smoke checks covered SPA entry points, protected API denial, trusted-origin hub negotiation, liveness and unavailable-database readiness. Docker Linux engine was offline; no image, deployment, migration, production login or WebSocket session verified.
+
 - [ ] **24O.9 — Responsive design and UI/UX verification.** Browser preflight blocked; no visual acceptance or presentation change. [Report](UI-UX-AUDIT-REPORT.md).
 
 - [ ] **24O.6 — restaurant settings and delivery zones:** existing development services unavailable at preflight. [Ledger](E2E-PHASE-06.md); no application changes or verified milestone.

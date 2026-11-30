@@ -5,6 +5,7 @@ using SweetCreamAndGrill.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.ConfigureHosting();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.AddApiServices();
 builder.AddApiAuthentication();
@@ -62,6 +63,7 @@ if (inspectIdentity || args.Contains("--provision-identity=true", StringComparer
 }
 
 app.UseApiMiddleware();
+app.MapAngularClient();
 app.Run();
 
 public partial class Program { }

@@ -51,6 +51,7 @@ internal static class ApiConfiguration
 
     public static void UseApiMiddleware(this WebApplication app)
     {
+        app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseSerilogRequestLogging(o => o.GetLevel = (ctx, _, ex) => ex != null || ctx.Response.StatusCode >= 500
             ? LogEventLevel.Warning : ctx.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Debug : LogEventLevel.Information);
@@ -58,6 +59,7 @@ internal static class ApiConfiguration
         app.UseStatusCodePages();
         if (!app.Environment.IsDevelopment()) app.UseHsts();
         app.UseHttpsRedirection();
+        if (app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists) app.UseStaticFiles();
         app.Use(async (ctx,next)=>{if(ctx.Request.Path.StartsWithSegments("/hubs/orders")) {var origin=ctx.Request.Headers.Origin;var trusted=app.Configuration.GetSection("Authentication:TrustedOrigins").Get<string[]>()??[];if(!ctx.Request.IsHttps || ctx.Request.Query.ContainsKey("access_token") || origin.Count>0 && (origin.Count!=1 || !trusted.Contains(origin[0],StringComparer.OrdinalIgnoreCase))) {ctx.Response.StatusCode=403;return;}}await next();});
         app.UseRouting();
         app.Use(async (context,next) =>
