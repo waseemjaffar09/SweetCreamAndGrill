@@ -1,5 +1,10 @@
 # Only application build inputs belong in the Docker context.
 **
+!scripts/
+!scripts/docker-entrypoint.sh
+!scripts/SqlForwarder/
+!scripts/SqlForwarder/Program.cs
+!scripts/SqlForwarder/SqlForwarder.csproj
 !src/
 !src/SweetCreamAndGrill.API/
 !src/SweetCreamAndGrill.API/**
@@ -29,6 +34,11 @@
 **/secrets.json
 **/*.user
 **/*.pem
+**/*.crt
+**/*.cer
+**/*.der
+**/*.p12
+**/secrets/
 **/*.key
 **/*.pfx
 **/*.mdf

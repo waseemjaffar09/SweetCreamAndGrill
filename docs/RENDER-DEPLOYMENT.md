@@ -2,6 +2,8 @@
 
 **Topology:** one paid Linux Docker Web Service, one instance, one persistent disk, and separately hosted Microsoft SQL Server. The .NET 10 API references Infrastructure/Application/Domain. Angular 22.3 uses `@angular/build:application` with `src/main.ts`, no SSR entry point, hydration target or Node server. The root Dockerfile runs `npm ci` and the existing production configuration, then packages `dist/SweetCreamAndGrill.Client/browser` in ASP.NET Core `wwwroot`. Node is build-time only. `/api/v1`, `/api/media` and `/hubs/orders` stay on the browser origin. Do not configure a second static site or a catch-all Render rewrite. `proxy.conf.json` is only for local `ng serve`.
 
+For the opt-in Windows SQLEXPRESS deployment over a private tailnet, follow [Step 25B](RENDER-LOCAL-SQLSERVER.md) for the network, runtime secret and certificate settings instead. The direct SQL path remains the default.
+
 ## Dashboard settings (when a reviewed staging release is approved)
 
 | Render field | Value |
@@ -12,7 +14,7 @@
 | Region | Same/nearest available region to the approved SQL Server; use that region's outbound addresses for DB firewall rules |
 | Root directory | Leave blank (repository root) |
 | Dockerfile path / build context | `./Dockerfile` / `.` |
-| Build command, Docker command override, pre-deploy command | Leave blank. Image entrypoint runs only `dotnet SweetCreamAndGrill.API.dll` |
+| Build command, Docker command override, pre-deploy command | Leave blank. By default the entrypoint executes `dotnet SweetCreamAndGrill.API.dll` directly; tunnel startup is opt-in. |
 | Auto-deploy | Off/manual pending release review |
 | Instances / disk | One paid disk-capable instance, autoscaling off; mount persistent disk at `/var/data`. Size for originals, thumbnails, key retention and growth |
 | Health check path | `/health/ready`; `/health/live` is process-only. Readiness uses EF `CanConnectAsync`, not a migration or schema check |

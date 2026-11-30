@@ -1,3 +1,4 @@
+FROM tailscale/tailscale:v1.104.7 AS tailscale
 FROM node:24-bookworm-slim AS client
 WORKDIR /client
 COPY src/SweetCreamAndGrill.Client/package*.json ./
@@ -17,6 +18,8 @@ COPY src/SweetCreamAndGrill.Application/ src/SweetCreamAndGrill.Application/
 COPY src/SweetCreamAndGrill.Infrastructure/ src/SweetCreamAndGrill.Infrastructure/
 COPY src/SweetCreamAndGrill.API/ src/SweetCreamAndGrill.API/
 RUN dotnet publish src/SweetCreamAndGrill.API/SweetCreamAndGrill.API.csproj -c Release --no-restore -p:UseAppHost=false -o /out
+COPY scripts/SqlForwarder/ scripts/SqlForwarder/
+RUN dotnet publish scripts/SqlForwarder/SqlForwarder.csproj -c Release -p:UseAppHost=false -o /forwarder
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
@@ -27,6 +30,10 @@ RUN mkdir -p /var/data /home/app/.local/share && chown app:app /var/data /home/a
 COPY --from=publish /out/ ./
 COPY --from=client /client/dist/SweetCreamAndGrill.Client/browser/ ./wwwroot/
 COPY --from=client /client/dist/SweetCreamAndGrill.Client/3rdpartylicenses.txt ./angular-3rdpartylicenses.txt
+COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /usr/local/bin/
+COPY --from=publish /forwarder/ /opt/sql-forwarder/
+COPY --chmod=0555 scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER $APP_UID
+RUN tailscale version && tailscaled --version && bash -n /usr/local/bin/docker-entrypoint.sh && dotnet /opt/sql-forwarder/SqlForwarder.dll --check
 EXPOSE 10000
-ENTRYPOINT ["dotnet", "SweetCreamAndGrill.API.dll"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

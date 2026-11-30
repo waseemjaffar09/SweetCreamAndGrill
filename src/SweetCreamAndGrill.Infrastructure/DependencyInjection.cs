@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,6 +85,21 @@ public static class DependencyInjection
                 "Set it with 'dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\" " +
                 "--project src/SweetCreamAndGrill.API' or the environment variable 'ConnectionStrings__DefaultConnection'. " +
                 "See README.md for examples.");
+        }
+
+        if (configuration.GetValue<bool>("SQL_TUNNEL_ENABLED"))
+        {
+            SqlConnectionStringBuilder sql;
+            try { sql = new SqlConnectionStringBuilder(connectionString); }
+            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException)
+            {
+                throw new InvalidOperationException("Invalid SQL tunnel connection string syntax.");
+            }
+
+            if (!string.Equals(sql.DataSource, "tcp:127.0.0.1,14330", StringComparison.OrdinalIgnoreCase) ||
+                !string.IsNullOrEmpty(sql.FailoverPartner) || !sql.Encrypt.Equals(SqlConnectionEncryptOption.Strict) ||
+                sql.TrustServerCertificate || sql.ServerCertificate != "/etc/secrets/sqlserver.pem")
+                throw new InvalidOperationException("SQL tunnel mode requires the private loopback endpoint, strict encryption and the mounted SQL Server certificate pin.");
         }
 
         return connectionString;

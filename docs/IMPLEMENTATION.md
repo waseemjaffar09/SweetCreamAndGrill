@@ -2,6 +2,10 @@
 
 ## Roadmap
 
+- [ ] **25C — final Render verification (local checks complete; live rehearsal pending).** [Runtime settings and staging checks](RENDER-LOCAL-SQLSERVER.md#render-settings-and-verification).
+
+- [ ] **25B — Render to Windows SQL Express over Tailscale (prepared; deployment rehearsal pending).** See [operator runbook](RENDER-LOCAL-SQLSERVER.md).
+
 - [ ] **25A — Render Docker preparation (container rehearsal pending).** Added a single-origin browser SPA/API image definition and [operator runbook](RENDER-DEPLOYMENT.md). Angular production build and Linux x64 Release publish succeeded. Local Release HTTP smoke checks covered SPA entry points, protected API denial, trusted-origin hub negotiation, liveness and unavailable-database readiness. Docker Linux engine was offline; no image, deployment, migration, production login or WebSocket session verified.
 
 - [ ] **24O.9 — Responsive design and UI/UX verification.** Browser preflight blocked; no visual acceptance or presentation change. [Report](UI-UX-AUDIT-REPORT.md).
@@ -144,6 +148,14 @@ Angular production compilation succeeded in 8.345 seconds (369.92 kB initial, 97
 - [ ] 25. Production build and deployment.
 
 ## Development History
+
+### Step 25C — strict SQL certificate pin and deployment review
+
+Replaced tunnel-only CA bundle configuration with SqlClient 6.1.7 strict encryption and the exact Render-mounted public leaf `/etc/secrets/sqlserver.pem`. API and forwarder Release publish, Angular production build and Bash syntax passed. Isolated API startup probes accepted the strict connection string through the infrastructure gate, rejected non-strict and missing settings, and did not echo the synthetic password. No SQL login was attempted. Docker build blocked by the offline Linux engine; Render file permissions, tailnet reachability, certificate match and database readiness still require staging verification. No unit tests, migration, seed, push or deployment.
+
+### Step 25B — private SQL tunnel preparation
+
+Added opt-in non-root Docker tunnel supervision, a loopback TCP-to-SOCKS5 forwarder, tunnel-only SqlClient validation and an operator runbook. Angular production build, API compilation, Bash syntax and forwarder publish/launch verified locally. A loopback mock accepted four concurrent binary streams and half-closes; a refused upstream did not mark the forwarder ready. Linux Docker engine unavailable. Image startup, actual tailnet identity, certificate chain, SQL login and Render health remain unverified. No unit tests, migrations, data changes, push or deployment.
 
 ### Step 24A — catalogue routing and product editor correction
 
