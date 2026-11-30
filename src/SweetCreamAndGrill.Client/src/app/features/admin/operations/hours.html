@@ -1,0 +1,27 @@
+<div class="hours-page">
+  <scg-admin-heading title="Opening hours" description="Set regular service times and exceptions for specific dates."><button type="button" [disabled]="busy()" (click)="refresh()">Reload schedules</button></scg-admin-heading>
+  @if(message()){<p role="status">{{message()}}</p>}
+  @if(loaded()){
+    <section class="card" aria-labelledby="weekly-title"><h2 id="weekly-title">Weekly schedule</h2><p>Local time · {{ctx.availability()?.timeZoneId || 'Restaurant time zone unavailable'}}. Edit the week, then save to publish.</p>
+      <div class="head schedule-row" aria-hidden="true"><span>Day</span><span>Service</span><span>Opening time</span><span>Closing time</span><span>Actions</span></div>
+      @for(d of weekdays;track d){@let rows=groups()[d];
+        <section class="day" [attr.aria-label]="days[d]">
+          @for(w of (rows.length?rows:[null]);track $index;let i=$index){
+            <div class="schedule-row" [class.extra]="i>0">
+              <div class="day-name">@if(!i){<strong>{{days[d]}}</strong>}</div>
+              <div class="switch">@if(!i){<mat-slide-toggle [aria-label]="'Open '+days[d]" [disabled]="busy()" [checked]="!!rows.length" (change)="toggle(d,$event.checked)">{{rows.length?'Open':'Closed'}}</mat-slide-toggle>}</div>
+              @if(w){<label class="time"><span>Opening time</span><input #start type="time" step="60" [attr.aria-label]="days[d]+' period '+(i+1)+' opening time'" [value]="w.openingTime?.slice(0,5)??''" [disabled]="busy()" (input)="update(w,'openingTime',start.value)"></label>
+                <label class="time"><span>Closing time</span><input #end type="time" step="60" [attr.aria-label]="days[d]+' period '+(i+1)+' closing time'" [value]="w.closingTime?.slice(0,5)??''" [disabled]="busy()" (input)="update(w,'closingTime',end.value)">@if(overnight(w.openingTime,w.closingTime)){<small>Next day</small>}</label>
+              }@else{<div class="no-period">No service periods</div>}
+              <div class="table-actions">@if(!i && w){<button class="icon-only" [attr.aria-label]="'Add period on '+days[d]" title="Add period" [disabled]="busy()" (click)="add(d)"><svg lucidePlus aria-hidden="true"></svg></button>}@if(w){<button class="icon-only" [attr.aria-label]="'Remove '+days[d]+' period '+(i+1)" title="Remove period" [disabled]="busy()" (click)="remove(w)"><svg lucideTrash2 aria-hidden="true"></svg></button>}@if(!i){<button class="icon-only" [attr.aria-label]="'Copy '+days[d]+' schedule'" title="Copy day to…" [disabled]="busy()" (click)="copy(d)"><svg lucideCopy aria-hidden="true"></svg></button>}</div>
+            </div>
+          }
+        </section>
+      }
+      <footer><div aria-live="polite"><strong>{{dirty()?'Unsaved weekly changes':'No unsaved changes'}}</strong>@if(problem()){<p class="error">{{problem()}}</p>}</div><div class="form-actions"><button class="btn" [disabled]="busy()||!dirty()||!!problem()" (click)="save()">Save Schedule</button><button class="btn outline" [disabled]="busy()||!dirty()" (click)="discard()">Discard Changes</button></div></footer>
+    </section>
+    <section class="card" aria-labelledby="special-title"><div class="page-head"><div><h2 id="special-title">Special opening hours</h2><p>These dates replace regular hours. Special-date changes are saved separately.</p></div><button class="btn" [disabled]="busy()" (click)="special()"><svg lucidePlus aria-hidden="true"></svg>Add Special Date</button></div>
+      @for(s of specials();track s.id){<div class="exception"><div><strong>{{s.date}}</strong>@if(s.description){<p>{{s.description}}</p>}</div><span>{{s.isClosed?'Closed':'Open'}}</span><span>{{s.isClosed?'All day':s.openingTime?.slice(0,5)+' – '+s.closingTime?.slice(0,5)}} @if(overnight(s.openingTime,s.closingTime)){<small>Next day</small>}</span><div class="table-actions"><button class="icon-only" title="Edit special date" [attr.aria-label]="'Edit special date '+s.date" [disabled]="busy()" (click)="special(s)"><svg lucidePencil aria-hidden="true"></svg></button><button class="icon-only" title="Remove special date" [attr.aria-label]="'Remove special date '+s.date" [disabled]="busy()" (click)="del(s)"><svg lucideTrash2 aria-hidden="true"></svg></button></div></div>}@empty{<div class="empty"><strong>No special dates scheduled</strong><br>Regular weekly hours apply unless you add an exception.</div>}
+    </section>
+  }@else if(busy()){<p role="status">Loading schedules…</p>}
+</div>

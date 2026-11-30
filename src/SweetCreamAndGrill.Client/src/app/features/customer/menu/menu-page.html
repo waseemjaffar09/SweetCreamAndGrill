@@ -1,0 +1,17 @@
+<scg-restaurant-info/>
+<section class="browse" aria-label="Browse the menu">
+@if(store.menus().length){<nav class="rail menus" aria-label="Menus">@for(m of store.menus();track m.id){<button class="btn outline" [attr.aria-pressed]="store.selected()===m.id && !store.term()" (click)="searchBox.value='';store.search('');store.select(m.id)">{{m.name}}</button>}</nav>}
+<div class="search"><div class="search-field"><svg lucideSearch aria-hidden="true"></svg><input #searchBox type="search" id="menu-search" aria-label="Search all menus" maxlength="120" placeholder="Search dishes or categories" (input)="store.search(searchBox.value)">@if(searchBox.value){<button type="button" class="clear-search" aria-label="Clear search" (click)="searchBox.value='';store.search('');searchBox.focus()"><svg lucideX aria-hidden="true"></svg></button>}</div></div></section>
+<div class="ordering">
+@if(!store.term() && store.sections().length){<nav class="categories" aria-label="Categories"><h2>Categories</h2><div class="rail">@for(s of store.sections();track s.category.id){<button #link [attr.data-category]="s.category.id" [attr.aria-current]="store.active()===s.category.id?'location':null" (click)="jump(s.category.id)">@if(s.depth){<span aria-hidden="true">↳ </span>}{{s.category.name}}</button>}</div></nav>}
+<div class="catalogue stack">
+@if(store.term()){<section class="stack"><h2>Results for “{{store.term()}}”</h2><div class="grid">@for(p of store.results();track p.productId){<scg-product-card [p]="p"/>}</div>
+@if(store.searching()){<p role="status">Searching the catalogue…</p>} @else if(store.searchError()){<scg-state heading="Search unavailable" detail="Please try again." [error]="true"><button class="btn outline" (click)="store.request()">Retry search</button></scg-state>} @else if(!store.results().length){<p role="status">No matching dishes. Try another name or clear the search.</p>} @else if(store.page()<store.pages()){<button class="btn secondary" (click)="store.request()">Load more results</button>}</section>}
+@else if(store.loading()){<div aria-live="polite" class="stack"><strong>Loading menus and categories…</strong><div class="grid" aria-hidden="true"><div class="skeleton"></div><div class="skeleton"></div></div></div>}
+@else if(store.error()){<scg-state heading="Menu unavailable" [detail]="store.error()" [error]="true"><button class="btn outline" (click)="store.load()">Retry menu</button></scg-state>}
+@else if(!store.menus().length){<scg-state heading="No menus published yet" detail="Please check back later."/>}
+@else { @if(store.featured().length){<section class="stack"><h2>Featured in {{store.menu()?.name}}</h2><div class="grid featured-grid">@for(p of store.featured();track p.productId){<scg-product-card [p]="p" [featured]="true"/>}</div></section>}
+@for(s of store.sections();track s.category.id){<section #section [id]="s.category.id" tabindex="-1" class="group stack"><h2>{{s.category.name}}</h2>@if(s.category.description){<p class="muted">{{s.category.description}}</p>}<div class="grid">@for(p of s.category.products;track p.productId){<scg-product-card [p]="p"/>}@empty{<p class="muted">No products listed directly in this category.</p>}</div></section>} @empty{<scg-state heading="No categories yet" detail="This menu has no published categories."/>}}
+</div>
+<scg-basket-sidebar class="basket"/>
+</div>

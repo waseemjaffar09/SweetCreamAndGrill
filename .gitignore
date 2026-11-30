@@ -1,0 +1,66 @@
+# .NET build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Ll]og/
+[Ll]ogs/
+*.nupkg
+*.snupkg
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.rsuser
+.idea/
+*.swp
+*.DotSettings.user
+_ReSharper*/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Test results / coverage
+[Tt]est[Rr]esult*/
+*.trx
+coverage/
+*.coverage
+*.coveragexml
+
+# Node / Angular
+node_modules/
+dist/
+out-tsc/
+.angular/
+.sass-cache/
+npm-debug.log*
+yarn-error.log*
+logs/
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local browser captures and generated E2E evidence (keep QA source scripts)
+/.playwright-mcp/
+/artifacts/**/*
+!/artifacts/**/
+!/artifacts/**/*.js
+!/artifacts/**/*.cjs

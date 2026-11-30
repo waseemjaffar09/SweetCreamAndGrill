@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "API + Angular",
+    "Projects": [
+      {
+        "Path": "src\\SweetCreamAndGrill.API\\SweetCreamAndGrill.API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\SweetCreamAndGrill.Client\\SweetCreamAndGrill.Client.esproj",
+        "Action": "StartWithoutDebugging"
+      }
+    ]
+  }
+]

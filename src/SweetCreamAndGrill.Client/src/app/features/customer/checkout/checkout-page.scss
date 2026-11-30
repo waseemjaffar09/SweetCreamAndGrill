@@ -1,0 +1,21 @@
+:host { display:block; max-width:1160px; margin-inline:auto; min-width:0; }
+.intro,.card,.main-col,form,.payments { display:grid; min-width:0; }
+.intro { gap:var(--s8); margin-bottom:var(--s24); }
+.back,h2,.links,.between,.receipt header { display:flex; align-items:center; gap:var(--s8); }
+.back { justify-self:start; min-height:40px; } ol {display:flex; flex-wrap:wrap; gap:var(--s12); list-style:none; margin:0; padding:0; font-size:.875rem; color:var(--scg-primary)} li[aria-current]{font-weight:700}li:last-child{color:var(--scg-muted)}
+h1,h2,p,dl,dd { margin:0; } h1 {font-size:clamp(28px,3vw,34px)} h2 { font-size:1.2rem; } svg { width:20px; height:20px; flex:none; color:var(--scg-primary); }
+.layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(320px,410px); align-items:start; gap:var(--s24); }
+.main-col,form {gap:var(--s20)}.card {gap:var(--s16); padding:var(--s24); border-radius:var(--scg-xl); } .between,.receipt header {justify-content:space-between; flex-wrap:wrap} .links {gap:var(--s12)} .guest,.notice,.issue {background:var(--scg-alt)} .notice:not(:empty),.issue {padding:var(--s12);border-radius:var(--scg-md)}.notice:not(:empty),:host>button {margin-bottom:var(--s16)} small,.intro p,.card>p {color:var(--scg-muted)} small:empty {display:none} small.error {color:var(--scg-error)}
+fieldset {border:0; padding:0; margin:0; min-width:0}.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s16)}.wide{grid-column:1/-1}label {display:grid;gap:var(--s8);align-content:start;font-size:.925rem;font-weight:600;min-width:0}
+input:not([type=radio]),textarea {display:block;width:100%; min-width:0; min-height:48px; padding:10px 12px; border:1px solid #E7E7EB; border-radius:var(--scg-md); color:var(--scg-text);background:var(--scg-white);font:inherit;font-weight:400} textarea {resize:vertical}input[aria-invalid=true]{border-color:var(--scg-error)}input:not([type=radio]):focus,textarea:focus {border-color:var(--scg-primary);outline:2px solid var(--scg-focus);outline-offset:-2px}
+.payments {gap:var(--s12)}.choice {position:relative;display:flex;align-items:center;padding:var(--s16);border:1px solid var(--scg-border);border-radius:var(--scg-lg);cursor:pointer}.choice input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.choice:has(:checked){background:var(--scg-alt);border-color:var(--scg-primary)}.choice:has(:focus-visible){outline:2px solid var(--scg-focus);outline-offset:2px}.choice::after{content:'';margin-inline-start:auto;width:16px;height:16px;flex:none;border:1px solid var(--scg-muted);border-radius:50%}.choice:has(:checked)::after{border:5px solid var(--scg-primary);background:white}.choice small,article small{display:block;font-weight:400}
+.receipt {position:sticky;top:calc(var(--scg-header-height) + var(--s16));max-height:calc(100dvh - var(--scg-header-height) - var(--s32));overflow:auto}.receipt header {background:var(--scg-light);padding:var(--s12);border-radius:var(--scg-md)}.caption{font-size:.875rem}.receipt article {display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:var(--s8);align-items:start;padding-bottom:var(--s12);border-bottom:1px solid var(--scg-border);font-size:.875rem}.receipt scg-product-image {width:52px;height:52px}.receipt dl{display:grid;grid-template-columns:1fr auto;gap:8px}.receipt dd{text-align:end}.total{font-weight:700;color:var(--scg-primary);border-top:1px solid var(--scg-border);padding-top:12px}.cta{width:100%;min-height:50px}.cta svg{color:inherit}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}.receipt{position:static;max-height:none;overflow:visible}}@media(max-width:600px){.fields{grid-template-columns:minmax(0,1fr)}.card{padding:var(--s20)}}
+
+/* Keep the selected method and keyboard focus visible in high-contrast mode. */
+@media (forced-colors: active) {
+  .choice input { position:static; width:1rem; height:1rem; clip-path:none; margin:0; flex:none; }
+  .choice::after { display:none; }
+  .choice:has(:focus-visible) { outline-color:Highlight; }
+  input:not([type=radio]):focus, textarea:focus { outline-color:Highlight; }
+}

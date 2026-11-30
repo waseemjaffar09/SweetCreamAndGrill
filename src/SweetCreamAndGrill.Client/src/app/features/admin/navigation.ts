@@ -1,0 +1,5 @@
+export const adminPages=[
+  {path:'dashboard',title:'Dashboard',group:'Overview',staff:true},{path:'orders',title:'Live orders',group:'Orders',staff:true},{path:'orders/history',title:'Order history',group:'Orders',staff:true},
+  {path:'menus',title:'Menus',group:'Catalogue'},{path:'categories',title:'Categories',group:'Catalogue'},{path:'products',title:'Products',group:'Catalogue',staff:true},{path:'modifiers',title:'Modifiers',group:'Catalogue'},{path:'allergens',title:'Allergens',group:'Catalogue'},
+  {path:'promotions',title:'Promotions and coupons',group:'Marketing'},{path:'delivery-zones',title:'Delivery zones',group:'Restaurant'},{path:'opening-hours',title:'Opening hours',group:'Restaurant'},{path:'restaurant-settings',title:'Restaurant settings',group:'Restaurant'},{path:'users',title:'Users and staff',group:'Administration'},{path:'payments',title:'Payments and refunds',group:'Administration'}
+] satisfies {path:keyof typeof import('./routes')['adminPageLoaders'];title:string;group:string;staff?:boolean}[];

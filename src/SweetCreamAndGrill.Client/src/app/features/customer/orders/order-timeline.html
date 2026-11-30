@@ -1,0 +1,8 @@
+@let s=state();<section class="card panel"><h2>Order progress</h2><div class="status-panel" aria-live="polite"><span class="badge" [attr.data-tone]="tone(s.orderStatus)">{{labels[s.orderStatus]||'Status unavailable'}}</span><p>{{copy(s)}}</p></div>
+@if(steps().length){<ol class="timeline">@for(step of steps();track step.code;let i=$index){
+  @let done=index()>i; @let current=index()===i;
+  <li [class.done]="done" [class.current]="current" [attr.aria-current]="current?'step':null">
+    <span class="node" aria-hidden="true">@if(done||step.code===7){<svg lucideCheck></svg>}@else if(step.code===2){<svg lucideReceipt></svg>}@else if(step.code===4){<svg lucideChefHat></svg>}@else if(step.code===5){<svg lucideShoppingBag></svg>}@else if(step.code===6){<svg lucideTruck></svg>}@else{<svg lucideClock></svg>}</span>
+    <div><strong>{{step.title}}</strong><small>{{done?'Completed':current?'Current':'Upcoming'}} · {{step.detail}}</small></div>
+  </li>}</ol>}
+<footer class="sync"><strong>{{ended(s.orderStatus)?'Fulfillment tracking finished':connectionText[tracking.connection()]}}</strong>@if(tracking.synced();as t){<small>Last synchronized: {{time(t,ctx.availability()?.timeZoneId||'UTC')}}</small>}</footer></section>

@@ -1,0 +1,30 @@
+import {DestroyRef,inject,signal} from '@angular/core';
+import {HttpClient,HttpContext} from '@angular/common/http';
+import {MAT_DIALOG_DATA,MatDialog,MatDialogModule,MatDialogRef} from '@angular/material/dialog';
+import {Component} from '@angular/core';
+import {FormControl,FormRecord,ReactiveFormsModule,Validators as V} from '@angular/forms';
+import {firstValueFrom} from 'rxjs';
+import {CONFIG} from '../../../core/config';
+import {AuthState,SILENT} from '../../../core/services/auth';
+import {RestaurantContext} from '../../../core/services/restaurant';
+import {problem} from '../catalogue/api';
+import {ConfirmDialog,Confirmation,askConfirmation,confirmationSize} from '../../../shared/components/feedback';
+import {ConfirmationBadge} from '../../../shared/components/confirmation-icon';
+import {localStamp} from '../../customer/orders/order-models';
+export type Value=string|number|boolean|null;
+export interface Field {key:string;label:string;type?:'number'|'checkbox'|'date'|'time'|'email'|'select';choices?:string[];min?:number;max?:number;step?:number;required?:boolean;length?:number}
+export interface Edit {decision?:Pick<Confirmation,'confirmLabel'|'icon'|'severity'>;title:string;fields:Field[];values:Record<string,Value>;note?:string;save:(v:Record<string,Value>)=>Promise<unknown>}
+@Component({imports:[ReactiveFormsModule,MatDialogModule,ConfirmationBadge],host:{'[class.scg-decision]':'!!data.decision'},styleUrl:'../portal.scss',template:`@if(data.decision;as d){<scg-confirmation-icon [icon]="d.icon??'check'" [severity]="d.severity??'normal'"/>}<h2 mat-dialog-title>{{data.title}}</h2><mat-dialog-content><p>{{data.note}}</p><form id="operation-form" [formGroup]="form" (ngSubmit)="save()">@for(f of data.fields;track f.key){<label>{{f.label}} @switch(f.type){@case('checkbox'){<input type="checkbox" [formControlName]="f.key">}@case('select'){<select [formControlName]="f.key">@for(c of f.choices;track $index){<option [ngValue]="$index">{{c}}</option>}</select>}@default{<input [type]="f.type||'text'" [attr.step]="f.step??null" [attr.maxlength]="f.length??null" [formControlName]="f.key">}}</label>}</form><p role="alert">{{message()}}</p></mat-dialog-content><mat-dialog-actions><button type="button" class="safe-choice" [class.btn]="!!data.decision" [class.outline]="!!data.decision" mat-dialog-close [disabled]="busy()">Cancel</button><button class="btn" form="operation-form" [attr.data-severity]="data.decision?.severity" [disabled]="busy()||blocked()">{{busy()?'Saving…':data.decision?.confirmLabel??'Save changes'}}</button></mat-dialog-actions>`})
+export class OperationEditor {readonly data=inject<Edit>(MAT_DIALOG_DATA);readonly form=new FormRecord<FormControl<Value>>({});private ref=inject(MatDialogRef<OperationEditor>);readonly message=signal('');readonly busy=signal(false);readonly blocked=signal(false);constructor(){for(const f of this.data.fields){const checks=[...(f.required?[V.required]:[]),...(f.min!=null?[V.min(f.min)]:[]),...(f.max!=null?[V.max(f.max)]:[])];this.form.addControl(f.key,new FormControl<Value>(this.data.values[f.key]??(f.type==='checkbox'?false:f.type==='number'?null:''),checks));}}async save(){if(this.busy()||this.blocked())return;if(this.form.invalid){this.message.set('Check the required fields and allowed ranges.');return;}this.busy.set(true);try{await this.data.save(this.form.getRawValue());this.ref.close(true);}catch(e){this.message.set(problem(e));if((e as {status?:number}).status===409)this.blocked.set(true);}finally{this.busy.set(false);}}}
+export abstract class Ops {readonly auth=inject(AuthState);readonly ctx=inject(RestaurantContext);protected readonly destroy=inject(DestroyRef);protected readonly dialog=inject(MatDialog);protected readonly http=inject(HttpClient);private apiRoot=inject(CONFIG).api;protected readonly opts={context:new HttpContext().set(SILENT,true),transferCache:false as const};readonly busy=signal(false);readonly message=signal('');private readonly owner=this.auth.user()?.id;
+ constructor(){const sub=this.auth.ended.subscribe(()=>this.dialog.closeAll());this.destroy.onDestroy(()=>sub.unsubscribe());}
+ protected active(){return !this.destroy.destroyed&&!!this.owner&&this.auth.canAccessAdmin()&&this.owner===this.auth.user()?.id;}
+ get<T>(path:string,params:Record<string,string|number>={}){return firstValueFrom(this.http.get<T>(this.apiRoot+'/'+path,{...this.opts,params}));}
+ write<T=void>(method:string,path:string,body:unknown,headers:Record<string,string>={}){if(!this.active())throw new Error('Session ended');return firstValueFrom(this.http.request<T>(method,this.apiRoot+'/'+path,{...this.opts,body,headers}));}
+ async run(job:()=>Promise<void>){if(this.busy()||!this.active())return;this.busy.set(true);this.message.set('');try{await job();}catch(e){this.message.set(problem(e));}finally{this.busy.set(false);}}
+ stamp(value:string|null){return localStamp(value,this.ctx.availability()?.timeZoneId);}
+ confirm(title:string,message:string,options:Partial<Pick<Confirmation,'icon'|'severity'|'confirmLabel'|'cancelLabel'>>={}){return askConfirmation(this.dialog,{title,message,...options});}
+ edit(data:Edit){return firstValueFrom(this.dialog.open(OperationEditor,{data,disableClose:true,width:'32rem',maxWidth:'95vw',...(data.decision?{...confirmationSize,autoFocus:'.safe-choice'}:{})}).afterClosed());}
+ async guardSnapshot(path:string,original:unknown){if(JSON.stringify(await this.get(path))!==JSON.stringify(original))throw {status:409,detail:'Record changed.',errors:{}};}
+}
+export function range(date:string,zone:string|undefined,next=false){if(!date)return '';if(!zone)throw {detail:'Restaurant time zone unavailable.',errors:{}};const target=new Date(Date.parse(date+'T00:00:00Z')+(next?86400000:0)).toISOString().slice(0,10);const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});let lo=Date.parse(target)-86400000,hi=lo+3*86400000;while(hi-lo>1){const m=Math.floor((lo+hi)/2);const p=fmt.formatToParts(m);const day=['year','month','day'].map(k=>p.find(x=>x.type===k)?.value).join('-');if(day<target)lo=m;else hi=m;}return new Date(hi).toISOString();}

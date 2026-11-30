@@ -1,0 +1,43 @@
+@use '@angular/material' as mat;
+@use 'styles/tokens';
+@use 'styles/components';
+@use 'styles/admin';
+@use '@fontsource/inter/latin-400.css';
+@use '@fontsource/inter/latin-500.css';
+@use '@fontsource/inter/latin-600.css';
+@use '@fontsource/poppins/latin-600.css' as poppins-600;
+@use '@fontsource/poppins/latin-700.css';
+
+html {
+  color-scheme: light;
+  @include mat.theme((color: mat.$rose-palette, typography: Inter, density: 0));
+  @include mat.theme-overrides((
+    primary: var(--scg-primary), secondary: var(--scg-primary), tertiary: var(--scg-hover),
+    on-primary: var(--scg-white), on-secondary: var(--scg-white), on-tertiary: var(--scg-white),
+    primary-container: var(--scg-light), secondary-container: var(--scg-light), tertiary-container: var(--scg-alt),
+    on-primary-container: var(--scg-pressed), on-secondary-container: var(--scg-pressed), on-tertiary-container: var(--scg-text),
+    surface: var(--scg-surface), surface-bright: var(--scg-white), surface-dim: var(--scg-alt),
+    surface-container-lowest: var(--scg-white), surface-container-low: var(--scg-white), surface-container: var(--scg-white),
+    surface-container-high: var(--scg-alt), surface-container-highest: var(--scg-alt), surface-variant: var(--scg-alt),
+    on-surface: var(--scg-text), on-surface-variant: var(--scg-muted), outline: var(--scg-muted), outline-variant: var(--scg-border),
+    inverse-surface: var(--scg-text), inverse-on-surface: var(--scg-white), inverse-primary: var(--scg-light),
+    surface-tint: var(--scg-primary), error: var(--scg-error), on-error: var(--scg-white)
+  ));
+  @include mat.dialog-overrides((container-shape: var(--scg-xl), container-color: var(--scg-surface)));
+  @include mat.button-overrides((filled-container-shape: var(--scg-md), outlined-container-shape: var(--scg-md), tonal-container-shape: var(--scg-md), text-container-shape: var(--scg-md)));
+}
+
+/* Scoped to decision dialogs, including order commands with required fields. */
+.scg-decision {
+  display: grid; gap: var(--s16); padding: var(--s24); min-width: 0;
+  background: var(--scg-white); border: 1px solid #E7E7EB; border-radius: var(--scg-xl);
+  h2[mat-dialog-title] { margin: 0; padding: 0; font: 600 1.5rem/1.2 var(--scg-display); color: var(--scg-text); }
+  h2[mat-dialog-title]::before { display: none; }
+  mat-dialog-content.mat-mdc-dialog-content { padding: 0; color: var(--scg-muted); font: 400 .875rem/1.55 var(--scg-body); }
+  mat-dialog-actions.mat-mdc-dialog-actions { display: flex; flex-wrap: wrap; gap: var(--s12); justify-content: flex-end; padding: 0; min-height: 0; }
+  mat-dialog-actions button.btn { margin: 0; min-height: 44px; border-radius: var(--scg-md); }
+  button.btn[data-severity=danger]:not(:disabled) { background: var(--scg-error); }
+  button.btn[data-severity=warning]:not(:disabled) { background: var(--scg-warning); }
+  @media(max-width: 420px) { mat-dialog-actions button.btn { flex: 1 1 8rem; } }
+}
+

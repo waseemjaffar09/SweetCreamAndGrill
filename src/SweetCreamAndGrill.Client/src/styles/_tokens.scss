@@ -1,0 +1,13 @@
+@forward 'breakpoints';
+@use 'breakpoints' as *;
+:root {
+  --scg-primary:#C42D79; --scg-hover:#A92365; --scg-pressed:#951E59; --scg-light:#FCE4EF;
+  --scg-white:#FFFFFF; --scg-background:var(--scg-white); --scg-header:var(--scg-white); --scg-footer:var(--scg-light); --scg-surface:var(--scg-white); --scg-alt:#FFF5F9;
+  --scg-text:#252525; --scg-heading:var(--scg-text); --scg-muted:#696169; --scg-border:#EED6E2; --scg-strong:#DDAEC5;
+  --scg-success:#166534; --scg-warning:#92400E; --scg-error:#B91C1C; --scg-info:#1D4ED8; --scg-disabled:#F3EFF1; --scg-disabled-text:#756B71;
+  --scg-body:Inter,system-ui,sans-serif; --scg-display:Poppins,system-ui,sans-serif; --scg-focus:var(--scg-primary);
+  --scg-sm:6px; --scg-md:8px; --scg-lg:12px; --scg-xl:16px; --scg-pill:999px; --scg-width:1440px; --scg-header-height:60px;
+  --scg-shadow:0 2px 8px rgb(37 37 37 / 6%); --scg-overlay-shadow:0 4px 16px rgb(37 37 37 / 10%);
+  @each $n in 4,8,12,16,20,24,32,40,48,64 { --s#{$n}: #{$n}px; }
+  @media(min-width:$desktop){--scg-header-height:72px}
+}

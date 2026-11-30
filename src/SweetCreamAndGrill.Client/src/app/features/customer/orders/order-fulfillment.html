@@ -1,0 +1,4 @@
+@let o=order();<section class="card panel"><h2>Fulfillment overview</h2><div class="tiles">
+<div>@if(o.summary.orderType===2){<svg lucideTruck aria-hidden="true"></svg>}@else{<svg lucideShoppingBag aria-hidden="true"></svg>}<span>Method<strong>{{o.summary.orderType===2?'Delivery':'Collection'}}</strong></span></div>
+<div><svg lucideCalendar aria-hidden="true"></svg><span>Requested<strong>{{o.requestedFulfillmentAtUtc?time(o.requestedFulfillmentAtUtc,zone()):'ASAP'}}</strong></span></div>
+<div><svg lucideClock aria-hidden="true"></svg><span>Estimated fulfillment<strong>{{o.estimatedFulfillmentAtUtc?time(o.estimatedFulfillmentAtUtc,zone()):'Not yet confirmed'}}</strong></span></div></div><small>Placed {{time(o.summary.createdAtUtc,zone())}} · All times in {{zone()}}</small></section>

@@ -1,0 +1,40 @@
+<header class="intro">
+  <a class="back" routerLink="/cart"><svg lucideArrowLeft aria-hidden="true"></svg> Back to Basket</a>
+  <ol aria-label="Order progress"><li>1. Basket</li><li aria-current="step">2. Checkout</li><li>3. Confirmation</li></ol>
+  <h1>Checkout</h1><p>Check your details, then review the price before placing your order.</p>
+</header>
+<p class="notice" role="status" tabindex="-1" id="checkout-status">{{message()}}</p>
+@if(api.attempt){<button class="btn" [disabled]="busy()" (click)="place(true)">Recover original submission</button>}
+@if(cart.current();as b){ 
+<div class="layout"><div class="main-col">
+  <section class="card"><div class="between"><h2>@if(b.orderType===2){<svg lucideTruck aria-hidden="true"></svg>}@else{<svg lucideStore aria-hidden="true"></svg>} Fulfillment</h2><a routerLink="/cart">Change in basket</a></div>
+  @if(b.orderType){<strong>{{b.orderType===1?'Collection':'Delivery'}} · {{b.requestedFulfillmentAtUtc?stamp(b.requestedFulfillmentAtUtc):'ASAP'}}</strong>
+  @if(b.orderType===1){@if(ctx.info()?.address;as a){<p>{{a.addressLine1}}, {{a.city}} {{a.postcode}}</p>}@if(ctx.availability();as a){<small>Estimated preparation: {{a.estimatedPreparationMinutes}} min</small>}}
+  @else{<p>{{b.normalizedPostcode||'Postcode not confirmed'}}</p>@if(b.estimatedDeliveryMinutes!==null){<small>Estimated delivery: {{b.estimatedDeliveryMinutes}} min</small>}}}@else{<p>Select collection or delivery in your basket.</p>}</section>
+  @if(!auth.isAuthenticated()){<section class="card guest"><h2>Already have an account?</h2><p>{{requiresLogin(b)?'Sign in or create an account to check out.':'Continue as a guest or sign in to use your account.'}}</p><div class="links"><a routerLink="/auth/login" [queryParams]="{returnUrl:'/checkout'}">Sign in</a><a routerLink="/auth/register" [queryParams]="{returnUrl:'/checkout'}">Create account</a></div></section>}
+  <form id="checkout-details" [formGroup]="form" (ngSubmit)="review()" novalidate>
+    <section class="card"><h2 id="contact"><svg lucideUser aria-hidden="true"></svg>Contact information</h2><fieldset class="fields" aria-labelledby="contact" [disabled]="busy()||!!api.attempt">
+    @for(f of contact;track f.key){@let c=form.controls[f.key];<label>{{f.label}} *<input required [type]="f.type" [autocomplete]="f.auto" [formControlName]="f.key" [attr.aria-invalid]="c.touched&&c.invalid" [attr.aria-describedby]="c.touched&&c.invalid?f.key+'-error':null">@if(c.touched&&c.invalid){<small class="error" [id]="f.key+'-error'">Enter a valid {{f.label.toLowerCase()}}.</small>}</label>}
+    </fieldset></section>
+    @if(b.orderType===2){<section class="card"><h2 id="delivery"><svg lucideTruck aria-hidden="true"></svg>Delivery address</h2><fieldset aria-labelledby="delivery" class="fields" [disabled]="busy()||!!api.attempt">
+    @for(f of address;track f.key){@let c=form.controls[f.key];<label>{{f.label}}{{f.key==='addressLine1'||f.key==='city'?' *':''}}<input [autocomplete]="f.auto" [formControlName]="f.key" [required]="f.key==='addressLine1'||f.key==='city'" [attr.aria-invalid]="c.touched&&c.invalid" [attr.aria-describedby]="c.touched&&c.invalid?f.key+'-error':null">@if(c.touched&&c.invalid){<small class="error" [id]="f.key+'-error'">Check {{f.label.toLowerCase()}}.</small>}</label>}
+    <p class="wide">United Kingdom · {{b.normalizedPostcode||'Postcode required'}} · <a routerLink="/cart">Change postcode and reprice</a><br><small>Coverage checks the delivery area, not your street address.</small></p><label class="wide">Delivery instructions (optional)<textarea formControlName="instructions" maxlength="1000" rows="2" placeholder="How can we find your door?"></textarea></label></fieldset></section>}
+    <section class="card"><h2><svg lucideMessageSquare aria-hidden="true"></svg>Additional instructions</h2><label>Order notes (optional)<textarea rows="2" maxlength="2000" placeholder="Anything else about this order?" formControlName="notes" [readOnly]="busy()||!!api.attempt"></textarea></label><small>{{form.controls.notes.value.length}} / 2000</small></section>
+    <section class="card"><h2 id="payment"><svg lucideCreditCard aria-hidden="true"></svg>Payment method</h2><fieldset aria-labelledby="payment" class="payments" [disabled]="busy()||!!api.attempt">@for(m of methods();track m){<label class="choice"><input type="radio" name="method" formControlName="method" [value]="''+m">@if(m===1){<svg lucideBanknote aria-hidden="true"></svg>}@else{<svg lucideCreditCard aria-hidden="true"></svg>}<span><strong>{{m===1?(b.orderType===2?'Cash on delivery':b.orderType===1?'Cash on collection':'Cash'):'Online card payment'}}</strong><small>{{m===1?'Pay when you receive your order.':'Enter card details securely with Stripe after review.'}}</small></span></label>}@empty{<p>No confirmed payment methods.</p>}@if(methods().length&&form.controls.method.touched&&form.controls.method.invalid){<small class="error">Select a payment method.</small>}</fieldset></section>
+  </form></div>
+  <aside class="card receipt" aria-label="Order summary">@let q=quote();@let currency=q?.currencyCode??b.currencyCode;@let discount=q?q.discountAmount:b.discountTotal;@let fee=q?q.deliveryCharge:b.deliveryCharge;@let total=q?q.totalAmount:b.total;
+    <header><h2><svg lucideReceipt aria-hidden="true"></svg>Order summary</h2><span>{{b.totalItemCount}} {{b.totalItemCount===1?'item':'items'}}</span></header>
+    <p class="caption">{{q?(eligible(q)?'Reviewed checkout quotation':'Checkout review · action required'):'Current basket estimate'}}</p>
+    @for(l of (q?q.items:b.items);track l.cartItemId){<article><scg-product-image [src]="l.productImageUrl" [alt]="l.productName||'Basket item'"/><div><strong>{{l.quantity}} × {{l.productName||'Basket item'}}</strong>@if(l.pricing;as p){<small>{{p.variantName}}</small>@for(m of p.selectedModifiers;track $index){<small>{{m.modifierGroupName}}: {{m.modifierOptionName}}</small>}}</div>@if(l.pricing;as p){<scg-price [amount]="p.lineTotal" [currency]="currency"/>}@else{<small>Not priced</small>}</article>}
+    <dl><dt>Food subtotal</dt><dd><scg-price [amount]="q?q.subtotal:b.foodSubtotal" [currency]="currency"/></dd>@if(discount>0){<dt>Discount</dt><dd>−<scg-price [amount]="discount" [currency]="currency"/></dd>}@if(b.orderType!==1){<dt>Delivery</dt><dd>@if(fee!==null){<scg-price [amount]="fee" [currency]="currency"/>}@else{Not confirmed}</dd>}
+    <dt class="total">{{q&&eligible(q)?'Reviewed total':'Estimated total'}}</dt><dd class="total">@if(total!==null&&b.orderType&&(b.orderType!==2||fee!==null)){<scg-price [amount]="total" [currency]="currency"/>}@else{Pending}</dd></dl>
+    @if(q?.estimatedFulfillmentAtUtc;as time){<small>Estimated fulfillment: {{stamp(time)}}</small>}@for(i of (q?q.validationIssues:b.validationIssues);track $index){<p class="issue">{{i.message}}</p>}
+    @if(b.hasPriceChanges||q?.hasPriceChanges){<a routerLink="/cart">Review price changes in your basket</a>}
+    @if(q&&eligible(q)){<button class="btn cta" type="button" [disabled]="busy()||!!api.attempt" (click)="place(false)">{{busy()?'Submitting…':form.controls.method.value==='1'?'Place Order':'Continue to Secure Payment'}}<svg lucideArrowRight aria-hidden="true"></svg></button>}@else{<button class="btn cta" type="submit" form="checkout-details" [disabled]="busy()||!!api.attempt||!b.canProceedToCheckout||b.hasPriceChanges">{{busy()?'Please wait…':'Review Order'}}<svg lucideArrowRight aria-hidden="true"></svg></button><small>Reviewing your order does not place it or take payment.</small>}
+  </aside></div>
+}@else{<section class="card" aria-live="polite">
+  @if(!auth.initialized()||cart.loading()){<h2>Loading your basket…</h2>}
+  @else if(cart.error()){<h2>Could not load your basket</h2><p>Retrying reloads the basket without submitting an order.</p><button class="btn outline" type="button" [disabled]="cart.busy()" (click)="cart.restore()">Retry loading basket</button>}
+  @else{<h2>No basket available</h2>}
+  <a routerLink="/cart">Return to basket</a>
+</section>}

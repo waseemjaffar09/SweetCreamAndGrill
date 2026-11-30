@@ -1,0 +1,10 @@
+import type {Recent} from '../portal-data';
+import type {Order} from '../../customer/orders/order-models';
+export const refundStates=['Unknown','Pending','Processing','Succeeded','Failed','Cancelled'];
+export interface Refund {id:string;amount:number;reason:string|null;status:number;createdAtUtc:string}
+export interface Row extends Recent {method:number|null;itemCount:number;estimated:string|null;requested:string|null;customer:string;notes:string|null}
+export interface Detail {order:Order&{customerName:string};email:string;phone:string;notes:string|null;deliveryInstructions:string|null;financialIssue:string|null;refunds:Refund[];allowedActions:string[];version:string;history:{id:string;previous:number|null;status:number;at:string;operator:string|null;notes:string|null}[]}
+export function dateTime(v:string|null,zone?:string){if(!v)return 'Not supplied';return new Intl.DateTimeFormat('en-GB',{timeZone:zone||'UTC',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(v));}
+export function elapsed(v:string,zone?:string){const now=Date.now(),m=Math.max(0,Math.floor((now-Date.parse(v))/60000));const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'});const days=Math.round((Date.parse(day.format(now))-Date.parse(day.format(new Date(v))))/86400000);if(days===1)return 'Yesterday';if(days>1)return `${days} days ago`;const h=Math.floor(m/60),min=m%60;return m===0?'Just now':`${h?h+' hour'+(h===1?'':'s'):''}${h&&min?' ':''}${min?min+' minute'+(min===1?'':'s'):''} ago`;}
+export const labels:Record<string,string>={accept:'Accept order',reject:'Reject order',cancel:'Cancel order','start-preparation':'Start preparing','ready-for-collection':'Mark ready','out-for-delivery':'Dispatch for delivery',complete:'Complete order','confirm-cash-payment':'Confirm cash received'};
+export function permitted(d:Detail,admin:boolean){return d.allowedActions.filter(a=>Object.hasOwn(labels,a)&&(a!=='cancel'||admin)&&!(a==='complete'&&d.allowedActions.includes('confirm-cash-payment')));}

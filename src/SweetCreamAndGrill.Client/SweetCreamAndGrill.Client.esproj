@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.7204101">
+  <PropertyGroup>
+    <StartupCommand>npm start</StartupCommand>
+    <StartupCommand Condition="'$(OS)' == 'Windows_NT'">npm.cmd --prefix "$(MSBuildProjectDirectory)" start</StartupCommand>
+    <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\dist\SweetCreamAndGrill.Client\browser\</BuildOutputFolder>
+  </PropertyGroup>
+</Project>

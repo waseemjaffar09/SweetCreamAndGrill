@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SweetCreamAndGrill.API/SweetCreamAndGrill.API.csproj" />
+    <Project Path="src/SweetCreamAndGrill.Application/SweetCreamAndGrill.Application.csproj" />
+    <Project Path="src/SweetCreamAndGrill.Domain/SweetCreamAndGrill.Domain.csproj" />
+    <Project Path="src/SweetCreamAndGrill.Infrastructure/SweetCreamAndGrill.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Project Path="src/SweetCreamAndGrill.Client/SweetCreamAndGrill.Client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+</Solution>

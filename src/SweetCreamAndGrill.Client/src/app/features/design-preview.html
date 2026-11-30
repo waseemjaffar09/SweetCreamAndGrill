@@ -1,0 +1,38 @@
+<scg-header />
+<main class="wrap stack" id="content" tabindex="-1">
+  <p class="eyebrow">Development preview · not a live menu</p>
+  <h1>Pink &amp; White</h1>
+  <section class="card stack">
+    <h2>Palette &amp; typography</h2>
+    <div class="row">@for (token of palette; track token) {
+      <span><i class="swatch" [style.background]="'var(--scg-'+token+')'" aria-hidden="true"></i> {{ token }}</span>
+    }</div>
+    <h3>Category heading</h3><p>Inter body text · <small>Caption</small></p>
+  </section>
+  <section class="row" aria-label="Button examples">
+    <button class="btn" (click)="open()">Open dialog</button><button class="btn secondary">Secondary</button>
+    <button class="btn outline">Outline</button><button class="btn danger">Destructive</button><button class="btn" disabled>Loading…</button>
+  </section>
+  <section class="card stack">
+    <h2>Form controls</h2>
+    <mat-form-field><mat-label>Example note</mat-label><input matInput></mat-form-field>
+    <mat-checkbox>Include utensils</mat-checkbox>
+    <mat-radio-group aria-label="Example fulfillment"><mat-radio-button value="one">Collection</mat-radio-button><mat-radio-button value="two">Delivery</mat-radio-button></mat-radio-group>
+    <mat-form-field><mat-label>Example size</mat-label><mat-select><mat-option value="small">Small</mat-option></mat-select></mat-form-field>
+    <scg-field-errors [messages]="['Example: choose an option.']" />
+  </section>
+  <div class="samples">
+    <article class="card"><h3>Example waffle</h3><p class="muted">Illustrative menu card</p><scg-price [amount]="4.99" /></article>
+    <scg-state heading="Empty state" detail="Nothing to display yet." />
+    <scg-state [error]="true" heading="Unavailable" detail="Please try again later." />
+  </div>
+  <div class="row"><span class="success">✓ Success</span><span class="warning">! Warning</span><span class="info">ⓘ Information</span><mat-spinner diameter="28" aria-label="Loading example" /></div>
+  <section class="card stack">
+    <h2>Administration</h2>
+    <div class="samples">
+      <nav class="row admin-example" aria-label="Example administration navigation"><a class="active" href="#example-orders" aria-current="location">Orders</a></nav>
+      <section id="example-orders"><h3>Order queue</h3><p class="muted">Preview only · no orders</p></section>
+    </div>
+  </section>
+</main>
+<scg-footer />

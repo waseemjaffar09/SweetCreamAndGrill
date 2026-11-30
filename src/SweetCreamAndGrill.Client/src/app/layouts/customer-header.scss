@@ -1,0 +1,11 @@
+header.wrap { flex-wrap:nowrap; gap:var(--s12); }
+header .brand { display:flex; align-items:center; gap:var(--s8); min-width:0; font-size:clamp(1.05rem,2vw,1.55rem); letter-spacing:-.025em; }
+header .brand img { max-width:32%; height:clamp(32px,4vw,46px); object-fit:contain; }
+header nav.row { flex-wrap:nowrap; gap:clamp(12px,1vw,16px); }
+header nav a { white-space:nowrap; }
+header nav a.active { text-decoration:none; box-shadow:inset 0 -2px var(--scg-primary); }
+header nav .btn { padding-inline:var(--s16); }
+@media (max-width: 599px) {
+  .menu-label, .basket-label { display: none; }
+  .brand { max-width: 49%; }
+}
