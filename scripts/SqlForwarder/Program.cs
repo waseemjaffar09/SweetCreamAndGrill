@@ -1,8 +1,27 @@
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 
 if (args is ["--check"]) return 0;
+if (args is ["--check-status", var expectedHost])
+{
+    // Read only local daemon status on stdin. Never log the JSON (node/peer metadata).
+    try
+    {
+        using var status = await JsonDocument.ParseAsync(Console.OpenStandardInput());
+        var root = status.RootElement;
+        var self = root.GetProperty("Self");
+        return root.GetProperty("BackendState").GetString() == "Running" &&
+            self.GetProperty("HostName").GetString() == expectedHost && self.GetProperty("Online").GetBoolean() &&
+            self.GetProperty("TailscaleIPs").EnumerateArray().Any(ip => IPAddress.TryParse(ip.GetString(), out var parsed) &&
+                parsed.GetAddressBytes() is [100, >= 64 and <= 127, _, _]) ? 0 : 1;
+    }
+    catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IOException)
+    {
+        return 1;
+    }
+}
 if (args is not [var host, var portText, var readyFile] || !IPAddress.TryParse(host, out var address) ||
     address.AddressFamily != AddressFamily.InterNetwork || !ushort.TryParse(portText, out var port) || port == 0)
     return 2;

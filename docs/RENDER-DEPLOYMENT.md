@@ -2,7 +2,7 @@
 
 **Topology:** one paid Linux Docker Web Service, one instance, one persistent disk, and separately hosted Microsoft SQL Server. The .NET 10 API references Infrastructure/Application/Domain. Angular 22.3 uses `@angular/build:application` with `src/main.ts`, no SSR entry point, hydration target or Node server. The root Dockerfile runs `npm ci` and the existing production configuration, then packages `dist/SweetCreamAndGrill.Client/browser` in ASP.NET Core `wwwroot`. Node is build-time only. `/api/v1`, `/api/media` and `/hubs/orders` stay on the browser origin. Do not configure a second static site or a catch-all Render rewrite. `proxy.conf.json` is only for local `ng serve`.
 
-For the opt-in Windows SQLEXPRESS deployment over a private tailnet, follow [Step 25B](RENDER-LOCAL-SQLSERVER.md) for the network, runtime secret and certificate settings instead. The direct SQL path remains the default.
+The root image now requires the Windows SQLEXPRESS tunnel. Use [the tunnel runbook](RENDER-LOCAL-SQLSERVER.md) for network, runtime secret, database and certificate settings; historical managed-SQL instructions below are not an alternative startup mode for this image.
 
 ## Dashboard settings (when a reviewed staging release is approved)
 
@@ -14,7 +14,7 @@ For the opt-in Windows SQLEXPRESS deployment over a private tailnet, follow [Ste
 | Region | Same/nearest available region to the approved SQL Server; use that region's outbound addresses for DB firewall rules |
 | Root directory | Leave blank (repository root) |
 | Dockerfile path / build context | `./Dockerfile` / `.` |
-| Build command, Docker command override, pre-deploy command | Leave blank. By default the entrypoint executes `dotnet SweetCreamAndGrill.API.dll` directly; tunnel startup is opt-in. |
+| Build command, Docker command override, pre-deploy command | Leave blank. `/usr/local/bin/docker-entrypoint.sh` supervises the tunnel and starts the API only after upstream TCP verification. |
 | Auto-deploy | Off/manual pending release review |
 | Instances / disk | One paid disk-capable instance, autoscaling off; mount persistent disk at `/var/data`. Size for originals, thumbnails, key retention and growth |
 | Health check path | `/health/ready`; `/health/live` is process-only. Readiness uses EF `CanConnectAsync`, not a migration or schema check |
@@ -29,7 +29,7 @@ For the opt-in Windows SQLEXPRESS deployment over a private tailnet, follow [Ste
 | `AllowedHosts` | Exact served hostname(s), without scheme/port, separated by semicolons. Include the service hostname used for health checks and approved custom domain if applicable |
 | `Authentication__TrustedOrigins__0` | Optional for one origin with `Application__PublicUrl`. To support multiple approved origins, set the **full list**, including the canonical one, using `__0`, `__1`, etc.; no trailing slash. `Cors__AllowedOrigins__0` is unnecessary for same-origin traffic; do not use `*` |
 | `ReverseProxy__KnownNetworks__0` | **Operator input required:** verified immediate Render ingress proxy IP as `/32` (IPv6 `/128`) or verified dedicated ingress CIDR, additional entries numbered consecutively. Obtain the actual trusted peer/range for the service; do not substitute Render's outbound DB allowlist or trust an entire private network shared with other workloads |
-| `ConnectionStrings__DefaultConnection` | **Secret:** managed SQL Server/Azure SQL connection details from the database administrator, encrypted transport, validated server certificate and least-privileged SQL identity. Never include a real connection string in Git, Docker build args, command history or logs |
+| `ConnectionStrings__DefaultConnection` | **Secret:** use the loopback endpoint and strict leaf pin in the tunnel runbook. Never include a real connection string in Git, Docker build args, command history or logs |
 | `Jwt__SigningKey` | **Secret:** Base64 of at least 32 cryptographically random bytes; stable across restarts. Coordinate rotation with session impact |
 | `Jwt__Issuer`, `Jwt__Audience` | Set consistently, e.g. existing defaults `SweetCreamAndGrill` and `SweetCreamAndGrill.API` |
 | `ImageStorage__StorageProvider`, `ImageStorage__RootPath`, `ImageStorage__PublicBaseUrl` | `Local`, `/var/data/images`, `/api/media` respectively. The path default in the Docker image is absolute |

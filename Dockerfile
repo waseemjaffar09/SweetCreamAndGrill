@@ -35,5 +35,14 @@ COPY --from=publish /forwarder/ /opt/sql-forwarder/
 COPY --chmod=0555 scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER $APP_UID
 RUN tailscale version && tailscaled --version && bash -n /usr/local/bin/docker-entrypoint.sh && dotnet /opt/sql-forwarder/SqlForwarder.dll --check
+# Offline startup contract checks, without a key, certificate, SQL login or tailnet access.
+RUN set -eu; \
+	status='{"BackendState":"Running","Self":{"HostName":"sweetcream-render","Online":true,"TailscaleIPs":["100.64.0.1"]}}'; \
+	printf '%s' "$status" | dotnet /opt/sql-forwarder/SqlForwarder.dll --check-status sweetcream-render; \
+	if printf '%s' "$status" | dotnet /opt/sql-forwarder/SqlForwarder.dll --check-status wrong-host; then exit 1; fi; \
+	if msg=$(SQL_TUNNEL_ENABLED=false /usr/local/bin/docker-entrypoint.sh 2>&1); then exit 1; fi; \
+	printf '%s' "$msg" | grep -q 'SQL tunnel cannot be disabled'; \
+	if msg=$(env -u SQL_TUNNEL_ENABLED -u TS_AUTHKEY /usr/local/bin/docker-entrypoint.sh 2>&1); then exit 1; fi; \
+	printf '%s' "$msg" | grep -q 'Missing runtime setting: TS_AUTHKEY'
 EXPOSE 10000
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

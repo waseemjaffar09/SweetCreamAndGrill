@@ -1,19 +1,17 @@
 #!/bin/bash
 set +x
 set -euo pipefail
-fail() { printf '%s\n' "$1" >&2; exit 1; }
-case ${SQL_TUNNEL_ENABLED:-false} in
-	false) unset TS_AUTHKEY; exec dotnet SweetCreamAndGrill.API.dll "$@" ;;
-	true) ;;
-	*) fail 'SQL_TUNNEL_ENABLED must be true or false.' ;;
-esac
-[[ $# == 0 && ${ASPNETCORE_ENVIRONMENT:-} == Production ]] || fail 'Tunnel mode requires normal Production startup.'
+log() { printf '[sql-tunnel] %s\n' "$1" >&2; }
+fail() { log "ERROR: $1"; exit 1; }
+log 'Render entrypoint: SQL tunnel required.'
+[[ ${SQL_TUNNEL_ENABLED-true} == true ]] || fail 'SQL tunnel cannot be disabled in this image.'
+export SQL_TUNNEL_ENABLED=true
+[[ $# == 0 && ${ASPNETCORE_ENVIRONMENT:-} == Production && ${DOTNET_ENVIRONMENT-Production} == Production ]] || fail 'Tunnel mode requires normal Production startup.'
 for key in TS_AUTHKEY TS_HOSTNAME SQL_TAILSCALE_HOST SQL_TAILSCALE_PORT ConnectionStrings__DefaultConnection; do
 	[[ ${!key:-} =~ [^[:space:]] ]] || fail "Missing runtime setting: $key"
 done
-[[ $SQL_TAILSCALE_HOST =~ ^100\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] &&
-	(( 10#${BASH_REMATCH[1]} >= 64 && 10#${BASH_REMATCH[1]} <= 127 && 10#${BASH_REMATCH[2]} < 256 && 10#${BASH_REMATCH[3]} < 256 )) || fail 'Expected a Tailscale IPv4 destination.'
-[[ $SQL_TAILSCALE_PORT =~ ^[1-9][0-9]{0,4}$ ]] && (( SQL_TAILSCALE_PORT <= 65535 )) || fail 'Invalid SQL destination port.'
+[[ $TS_HOSTNAME == sweetcream-render ]] || fail 'Unexpected Render tunnel hostname.'
+[[ $SQL_TAILSCALE_HOST == 100.106.45.29 && $SQL_TAILSCALE_PORT == 1433 ]] || fail 'Unexpected Render SQL tunnel destination.'
 [[ ${PORT:-} =~ ^[1-9][0-9]{0,4}$ ]] && (( PORT <= 65535 && PORT != 1055 && PORT != 14330 )) || fail 'Invalid or conflicting public PORT.'
 cert=/etc/secrets/sqlserver.pem
 [[ -f $cert && -s $cert && -r $cert ]] && grep -q '^-----BEGIN CERTIFICATE-----' "$cert" &&
@@ -22,9 +20,10 @@ prior_umask=$(umask)
 umask 077
 export -n TS_AUTHKEY ConnectionStrings__DefaultConnection
 runtime=$(mktemp -d /tmp/sweetcream-tunnel.XXXXXXXX)
-app= proxy= daemon=
+app= proxy= daemon= auth=
 cleanup() {
 	trap - EXIT; trap '' TERM INT
+	if [[ -n $auth ]]; then kill -TERM "$auth" 2>/dev/null || :; wait "$auth" 2>/dev/null || :; fi
 	if [[ -n $app ]]; then
 		kill -TERM "$app" 2>/dev/null || :
 		for ((i=0;i<80;i++)); do kill -0 "$app" 2>/dev/null || break; sleep .1; done
@@ -46,6 +45,7 @@ printf '%s' "$TS_AUTHKEY" > "$runtime/authkey"
 unset TS_AUTHKEY
 clean=(env -i "PATH=$PATH" "HOME=$runtime" "TMPDIR=$runtime" DOTNET_EnableDiagnostics=0)
 socket=$runtime/tailscaled.sock
+log 'Inputs and public PEM checked; starting userspace daemon.'
 "${clean[@]}" tailscaled --tun=userspace-networking --socks5-server=127.0.0.1:1055 --state=mem: --statedir="$runtime" --socket="$socket" >/dev/null 2>&1 &
 daemon=$!
 for ((i=0;i<50;i++)); do
@@ -55,9 +55,20 @@ for ((i=0;i<50;i++)); do
 done
 [[ -S $socket ]] || fail 'Tailscale control socket timed out.'
 cli=("${clean[@]}" tailscale --socket="$socket")
-timeout -k 2 30 "${cli[@]}" up --timeout=25s --auth-key="file:$runtime/authkey" --hostname="$TS_HOSTNAME" --accept-dns=false --accept-routes=false >/dev/null 2>&1 || fail 'Tailscale authentication or startup failed.'
+log 'Daemon socket available; authenticating ephemeral node.'
+timeout -k 2 30 "${cli[@]}" up --timeout=25s --auth-key="file:$runtime/authkey" --hostname="$TS_HOSTNAME" --accept-dns=false --accept-routes=false >/dev/null 2>&1 &
+auth=$!
+rc=0; wait "$auth" || rc=$?; auth=
+(( rc == 0 )) || fail 'Tailscale up failed or timed out; check key, approval and control-plane reachability.'
 rm -f -- "$runtime/authkey"
-timeout 5 "${cli[@]}" ip -4 >/dev/null 2>&1 || fail 'Tailscale did not obtain a network address.'
+for ((i=0;i<5;i++)); do
+	kill -0 "$daemon" 2>/dev/null || fail 'Tailscale daemon exited before authentication was confirmed.'
+	if timeout -k 1 2 "${cli[@]}" status --json --peers=false 2>/dev/null |
+		timeout -k 1 3 "${clean[@]}" dotnet /opt/sql-forwarder/SqlForwarder.dll --check-status "$TS_HOSTNAME"; then break; fi
+	sleep .5
+done
+(( i < 5 )) || fail 'Running state, online node identity and tailnet address not confirmed.'
+log 'Authenticated sweetcream-render is Running; probing SQL via the loopback SOCKS5 listener.'
 "${clean[@]}" dotnet /opt/sql-forwarder/SqlForwarder.dll "$SQL_TAILSCALE_HOST" "$SQL_TAILSCALE_PORT" "$runtime/ready" &
 proxy=$!
 for ((i=0;i<20;i++)); do
@@ -68,6 +79,8 @@ for ((i=0;i<20;i++)); do
 	[[ ! -f $runtime/ready ]] || break
 done
 [[ -f $runtime/ready ]] || fail 'SQL upstream TCP probe timed out; check the tailnet policy, Windows firewall and SQL listener.'
+kill -0 "$proxy" 2>/dev/null && kill -0 "$daemon" 2>/dev/null || fail 'A required tunnel process stopped before API launch.'
+log 'SQL upstream SOCKS CONNECT verified through 127.0.0.1:14330; starting API.'
 export ConnectionStrings__DefaultConnection
 umask "$prior_umask"
 dotnet SweetCreamAndGrill.API.dll &

@@ -149,6 +149,10 @@ Angular production compilation succeeded in 8.345 seconds (369.92 kB initial, 97
 
 ## Development History
 
+### Step 25D — required Render SQL tunnel (runtime verification pending)
+
+Removed the root image's unset/false direct-API branch. The entrypoint now requires the expected hostname and destination, confirms authenticated Running self status with bounded polling, and reports startup stages without raw daemon output. The API remains behind the upstream SOCKS CONNECT gate and strict SQL certificate checks. Added offline Docker build smoke checks for identity and bypass rejection. Source paths and startup order reviewed; the current image build and live readiness were not verified in this session. No unit tests, database changes, push or deployment. Step 25 remains open.
+
 ### Step 25C — strict SQL certificate pin and deployment review
 
 Replaced tunnel-only CA bundle configuration with SqlClient 6.1.7 strict encryption and the exact Render-mounted public leaf `/etc/secrets/sqlserver.pem`. API and forwarder Release publish, Angular production build and Bash syntax passed. Isolated API startup probes accepted the strict connection string through the infrastructure gate, rejected non-strict and missing settings, and did not echo the synthetic password. No SQL login was attempted. Docker build blocked by the offline Linux engine; Render file permissions, tailnet reachability, certificate match and database readiness still require staging verification. No unit tests, migration, seed, push or deployment.
