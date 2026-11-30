@@ -1,5 +1,7 @@
 # Only application build inputs belong in the Docker context.
 **
+!DeploymentImages/
+!DeploymentImages/*.webp
 !scripts/
 !scripts/docker-entrypoint.sh
 !scripts/SqlForwarder/

@@ -149,6 +149,10 @@ Angular production compilation succeeded in 8.345 seconds (369.92 kB initial, 97
 
 ## Development History
 
+### Step 25D — temporary demo image packaging (awaiting approved files)
+
+Added [approved WebP staging and verification instructions](../DeploymentImages/README.md). The root Docker build requires staged images and places them in the existing writable `/var/data/images` root. No approved binary assets were available through the workspace tools. Current DB comparison, file staging, Docker build, upload and post-deploy browser verification are pending; production roadmap status unchanged. New demo uploads on ephemeral storage may be lost on restart or redeploy.
+
 ### Step 25D — required Render SQL tunnel (runtime verification pending)
 
 Removed the root image's unset/false direct-API branch. The entrypoint now requires the expected hostname and destination, confirms authenticated Running self status with bounded polling, and reports startup stages without raw daemon output. The API remains behind the upstream SOCKS CONNECT gate and strict SQL certificate checks. Added offline Docker build smoke checks for identity and bypass rejection. Source paths and startup order reviewed; the current image build and live readiness were not verified in this session. No unit tests, database changes, push or deployment. Step 25 remains open.

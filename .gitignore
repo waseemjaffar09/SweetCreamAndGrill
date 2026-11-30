@@ -54,7 +54,12 @@ secrets.json
 *.pem
 *.key
 
-# OS
+# Temporary public demo assets only
+/DeploymentImages/*
+!/DeploymentImages/README.md
+!/DeploymentImages/*.webp
+
+# OS metadata
 .DS_Store
 Thumbs.db
 
